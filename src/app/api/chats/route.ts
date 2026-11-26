@@ -114,7 +114,6 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = request.nextUrl
     const userId = searchParams.get('userId')
-    const side = searchParams.get('side')
     const chatId = searchParams.get('chatId')
     const db = getDb()
 
@@ -143,20 +142,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(chats)
     }
 
-    // ── Branch 2: Get chats by side ──
-    if (side) {
-      const chatsRes = await db.execute({
-        sql: `SELECT "id" FROM "Chat" WHERE "side" = ?`,
-        args: [side],
-      })
-      const chatIds = chatsRes.rows.map((r: any) => r.id as string)
-      if (chatIds.length === 0) return NextResponse.json([])
-
-      const chats = await buildChatsFromIds(chatIds, db)
-      return NextResponse.json(chats)
-    }
-
-    // ── Branch 3: Get single chat by ID ──
+    // ── Branch 2: Get single chat by ID ──
     if (chatId) {
       const chats = await buildChatsFromIds([chatId], db)
       if (chats.length === 0) {
@@ -166,7 +152,7 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: 'Provide userId, side, or chatId query param' },
+      { error: 'Provide userId or chatId query param' },
       { status: 400 }
     )
   } catch (error) {

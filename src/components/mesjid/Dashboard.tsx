@@ -29,6 +29,7 @@ import UsersView from './UsersView'
 import CashbookView from './CashbookView'
 import FinanceView from './FinanceView'
 import SettingsView from './SettingsView'
+import NotificationBell from './NotificationBell'
 import { useConfirm } from './ConfirmDialog'
 
 // ── Cache Helpers ──────────────────────────────────────────────────────────
@@ -120,7 +121,7 @@ export default function Dashboard() {
     const isSA = u.role === 'SUPERIOR_AMIR'
 
     Promise.all([
-      // Chats
+      // Chats — no side separation: everyone sees chats they are a member of
       (async () => {
         const cached = readCache<ChatInfo[] | null>(`asmya-cache-chats-${side}`, null)
         if (cached) setChats(cached)
@@ -128,20 +129,6 @@ export default function Dashboard() {
           const res = await fetch(`/api/chats?userId=${u.id}`)
           if (!res.ok) throw new Error()
           const data: ChatInfo[] = await res.json()
-          if (isSA) {
-            // Fetch OTHER side chats by side only (not userId, which would return duplicates)
-            const otherRes = await fetch(`/api/chats?side=${otherSide}`)
-            if (otherRes.ok) {
-              const otherData: ChatInfo[] = await otherRes.json()
-              // Only add chats not already in the list
-              const existingIds = new Set(data.map((c: ChatInfo) => c.id))
-              for (const c of otherData) {
-                if (!existingIds.has(c.id)) {
-                  data.push({ ...c, _label: otherSideLabel })
-                }
-              }
-            }
-          }
           setChats(data)
           writeCache(`asmya-cache-chats-${side}`, data)
         } catch { /* cached already loaded */ }
@@ -376,6 +363,9 @@ export default function Dashboard() {
           </div>
 
           <div className="flex items-center gap-1 md:gap-2">
+            {/* Notifications */}
+            <NotificationBell />
+
             {/* Language Selector */}
             <div className="relative" ref={langRef}>
               <button
